@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Math Solver</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .animated-bg {
+            background: linear-gradient(-45deg, #f7f9fc, #edf2ff, #e0e7ff, #f8fafc);
+            background-size: 400% 400%;
+            min-height: 100vh;
+            animation: gradientShift 18s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .container-card {
+            max-width: 800px;
+            margin: 2rem auto;
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease-in-out;
+            border: 1px solid rgba(79, 70, 229, 0.08);
+        }
+
+        .container-card:hover {
+            box-shadow: 0 15px 35px rgba(79, 70, 229, 0.18);
+            transform: translateY(-4px);
+        }
+
+        .solve-button {
+            background-image: linear-gradient(to right, #4c51bf, #667eea);
+            transition: all 0.2s ease;
+        }
+
+        .solve-button:hover {
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .tab-active {
+            background-color: #667eea;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .tab-inactive {
+            background-color: #f0f4f8;
+            color: #4c51bf;
+        }
+
+        /* Custom styling for the result container to use a monospace font for code/math */
+        #result-area {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .headline-gradient {
+            background: linear-gradient(120deg, #4c51bf 0%, #7f9cf5 45%, #312e81 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+        }
+
+        .info-card {
+            background-color: #f8faff;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 1rem;
+            padding: 1.25rem;
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.15);
+        }
+
+        .info-icon {
+            background-color: rgba(102, 126, 234, 0.12);
+            color: #4c51bf;
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        .math-block {
+            margin: 1rem 0;
+            padding: 1rem;
+            border-radius: 1rem;
+            background: linear-gradient(135deg, rgba(238, 242, 255, 0.8), rgba(237, 233, 254, 0.6));
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            overflow-x: auto;
+        }
+
+        .math-inline {
+            padding: 0.1rem 0.4rem;
+            border-radius: 0.6rem;
+            background-color: rgba(224, 231, 255, 0.6);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            margin: 0 0.15rem;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeInUp 0.4s ease forwards;
+        }
+
+        @media (max-width: 640px) {
+            .info-card {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+
+<body class="animated-bg flex items-center justify-center p-4 sm:p-8">
+
+    <div id="app" class="container-card">
+        <h1 class="text-3xl sm:text-4xl font-extrabold mb-4 text-center headline-gradient">
+            AI Math Solver
+        </h1>
+        <p class="text-center text-gray-500 mb-8 leading-relaxed">
+            Get a step-by-step breakdown for algebra, calculus, geometry, and more. Choose how you want to share the
+            problem, then let the solver guide you through a clear explanation.
+        </p>
+
+        <div class="grid gap-4 sm:grid-cols-3 mb-8">
+            <div class="info-card">
+                <div class="info-icon">1</div>
+                <div>
+                    <p class="font-semibold text-gray-900 mb-1">Pick a mode</p>
+                    <p class="text-sm text-gray-500">Switch between typing your equation or snapping a photo.</p>
+                </div>
+            </div>
+            <div class="info-card">
+                <div class="info-icon">2</div>
+                <div>
+                    <p class="font-semibold text-gray-900 mb-1">Describe the task</p>
+                    <p class="text-sm text-gray-500">Add extra context like “show the factoring steps” for precise
+                        help.</p>
+                </div>
+            </div>
+            <div class="info-card">
+                <div class="info-icon">3</div>
+                <div>
+                    <p class="font-semibold text-gray-900 mb-1">Review the solution</p>
+                    <p class="text-sm text-gray-500">Follow each step and copy the final answer with LaTeX-ready
+                        formatting.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Input Mode Tabs -->
+        <div class="flex justify-center mb-6">
+            <button id="tab-text" class="px-6 py-3 font-semibold rounded-l-xl tab-active transition-colors duration-200"
+                onclick="app.setInputMode('text')">
+                Type Math
+            </button>
+            <button id="tab-image"
+                class="px-6 py-3 font-semibold rounded-r-xl tab-inactive transition-colors duration-200"
+                onclick="app.setInputMode('image')">
+                Upload Picture
+            </button>
+        </div>
+
+        <!-- Text Input Area -->
+        <div id="text-input-container">
+            <label for="math-query" class="block text-sm font-semibold text-indigo-600 mb-2 uppercase tracking-wide">
+                Describe your problem
+            </label>
+            <textarea id="math-query" rows="4"
+                class="w-full p-4 border-2 border-indigo-300 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 transition-shadow resize-none"
+                placeholder="e.g., Solve for x: 2x^2 + 5x - 3 = 0 or what is the integral of x^2 dx"></textarea>
+        </div>
+
+        <!-- Image Input Area -->
+        <div id="image-input-container" class="hidden">
+            <input type="file" id="image-file" accept="image/*"
+                class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition duration-200" />
+            <div id="image-preview"
+                class="mt-4 hidden max-h-40 overflow-hidden rounded-xl border border-gray-300 bg-gray-50 flex items-center justify-center">
+                <img id="preview-img" src="#" alt="Image preview" class="max-h-full max-w-full object-contain" />
+            </div>
+            <p class="text-sm text-gray-500 mt-2">Upload a clear photo of the math problem.</p>
+        </div>
+
+        <button id="solve-button"
+            class="solve-button w-full text-white font-bold py-3 px-4 rounded-xl mt-6 shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 flex items-center justify-center gap-2"
+            onclick="app.solveProblem()">
+            <span id="button-spinner"
+                class="hidden h-5 w-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <svg id="solve-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 7h6m0 10v4m-2 2h4M7 14h10M7 6h10M5 20l2-2h10l2 2M15 4a3 3 0 01-6 0"></path>
+            </svg>
+            <span id="button-text">Solve Problem</span>
+        </button>
+
+        <!-- Result Area -->
+        <div id="result-container" class="mt-8 pt-6 border-t border-gray-200 hidden opacity-0">
+            <h2 class="text-2xl font-bold text-gray-900 mb-4 flex items-center">
+                <svg class="w-6 h-6 text-indigo-500 mr-2" fill="currentColor" viewBox="0 0 20 20"
+                    xmlns="http://www.w3.org/2000/svg">
+                    <path fill-rule="evenodd"
+                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                        clip-rule="evenodd"></path>
+                </svg>
+                Solution
+            </h2>
+            <div id="result-area"
+                class="p-4 bg-gray-50 border border-gray-200 rounded-xl text-gray-700 leading-relaxed overflow-x-auto">
+                <!-- Solution will be injected here -->
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error-message" class="hidden mt-6 p-4 bg-red-100 border border-red-400 text-red-700 rounded-xl"
+            role="alert">
+            <strong class="font-bold">Error:</strong>
+            <span id="error-text" class="block sm:inline"></span>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        const API_KEY = "AIzaSyAbMBpAcYgXYUeG5-tbDlZZVlcGIrva6qM"; // Kept empty, provided by canvas runtime if needed
+
+        // --- Utility Functions ---
+
+        // Exponential backoff fetch
+        async function exponentialBackoffFetch(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status !== 429) { // Not a Rate Limit error
+                        return response;
+                    }
+                } catch (error) {
+                    // Network errors or other non-rate-limit errors
+                    if (i === maxRetries - 1) throw error;
+                }
+                const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                await new Promise(resolve => setTimeout(resolve, delay));
+            }
+            throw new Error("API call failed after multiple retries due to rate limiting or server error.");
+        }
+
+        // Converts a File object to a Base64 string
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = error => reject(error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // --- Application State and Logic ---
+
+        const app = {
+            db: null,
+            auth: null,
+            userId: null,
+            isAuthReady: false,
+            inputMode: 'text', // 'text' or 'image'
+            queryInput: document.getElementById('math-query'),
+            imageFileInput: document.getElementById('image-file'),
+            imagePreview: document.getElementById('image-preview'),
+            previewImg: document.getElementById('preview-img'),
+            textInputContainer: document.getElementById('text-input-container'),
+            imageInputContainer: document.getElementById('image-input-container'),
+            tabText: document.getElementById('tab-text'),
+            tabImage: document.getElementById('tab-image'),
+            solveButton: document.getElementById('solve-button'),
+            buttonText: document.getElementById('button-text'),
+            resultContainer: document.getElementById('result-container'),
+            resultArea: document.getElementById('result-area'),
+            errorMessage: document.getElementById('error-message'),
+            errorText: document.getElementById('error-text'),
+            buttonSpinner: document.getElementById('button-spinner'),
+            solveIcon: document.getElementById('solve-icon'),
+
+            async initFirebase() {
+                try {
+                    if (!firebaseConfig) {
+                        console.error("Firebase config is missing.");
+                        return;
+                    }
+
+                    // setLogLevel('debug'); // For debugging Firebase issues
+                    const firebaseApp = initializeApp(firebaseConfig);
+                    this.auth = getAuth(firebaseApp);
+                    this.db = getFirestore(firebaseApp);
+
+                    onAuthStateChanged(this.auth, (user) => {
+                        if (user) {
+                            this.userId = user.uid;
+                        } else {
+                            this.userId = 'unauthenticated-' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2));
+                        }
+                        this.isAuthReady = true;
+                        console.log("Firebase Auth Ready. User ID:", this.userId);
+                    });
+
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(this.auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(this.auth);
+                    }
+                } catch (e) {
+                    console.error("Error during Firebase initialization or sign-in:", e);
+                }
+            },
+
+            setInputMode(mode) {
+                this.inputMode = mode;
+                if (mode === 'text') {
+                    this.textInputContainer.classList.remove('hidden');
+                    this.imageInputContainer.classList.add('hidden');
+                    this.tabText.classList.add('tab-active');
+                    this.tabText.classList.remove('tab-inactive');
+                    this.tabImage.classList.add('tab-inactive');
+                    this.tabImage.classList.remove('tab-active');
+                } else { // image mode
+                    this.textInputContainer.classList.add('hidden');
+                    this.imageInputContainer.classList.remove('hidden');
+                    this.tabImage.classList.add('tab-active');
+                    this.tabImage.classList.remove('tab-inactive');
+                    this.tabText.classList.add('tab-inactive');
+                    this.tabText.classList.remove('tab-active');
+                }
+                this.hideError();
+                this.hideResult();
+            },
+
+            showLoading(isLoading) {
+                this.solveButton.disabled = isLoading;
+                if (isLoading) {
+                    this.solveButton.classList.add('opacity-90', 'cursor-wait');
+                    this.buttonText.textContent = 'Solving...';
+                    this.buttonSpinner.classList.remove('hidden');
+                    this.solveIcon.classList.add('hidden');
+                } else {
+                    this.solveButton.classList.remove('opacity-90', 'cursor-wait');
+                    this.buttonText.textContent = 'Solve Problem';
+                    this.buttonSpinner.classList.add('hidden');
+                    this.solveIcon.classList.remove('hidden');
+                }
+            },
+
+            showError(message) {
+                this.errorText.textContent = message;
+                this.errorMessage.classList.remove('hidden');
+            },
+
+            hideError() {
+                this.errorMessage.classList.add('hidden');
+                this.errorText.textContent = '';
+            },
+
+            showResult(text) {
+                this.resultArea.innerHTML = this.formatLLMText(text);
+                this.resultContainer.classList.remove('hidden');
+                this.resultContainer.classList.remove('animate-fade-in');
+                this.resultContainer.classList.remove('opacity-0');
+                // Force reflow to restart animation
+                void this.resultContainer.offsetWidth;
+                this.resultContainer.classList.add('animate-fade-in');
+            },
+
+            hideResult() {
+                this.resultContainer.classList.add('hidden');
+                this.resultContainer.classList.add('opacity-0');
+                this.resultContainer.classList.remove('animate-fade-in');
+                this.resultArea.textContent = '';
+            },
+
+            // Formats the LLM output for display (markdown, bolding, etc.)
+            formatLLMText(text) {
+                let formattedText = text.trim();
+
+                // Bold text **example**
+                formattedText = formattedText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+                // Handle bullet points
+                formattedText = formattedText.replace(/^- (.*)$/gm, '<li>$1</li>');
+                formattedText = formattedText.replace(/(?:<li>.*<\/li>\s*)+/g, (match) => {
+                    return `<ul class="list-disc pl-6 my-2 text-gray-600">${match}</ul>`;
+                });
+
+                // Render block math with KaTeX
+                formattedText = formattedText.replace(/\$\$(.*?)\$\$/gs, (_, expr) => {
+                    try {
+                        return `<div class="math-block">${katex.renderToString(expr, { throwOnError: false })}</div>`;
+                    } catch (error) {
+                        console.warn('KaTeX block render failed:', error);
+                        return `<pre class="math-block text-sm text-indigo-900">${expr.trim()}</pre>`;
+                    }
+                });
+
+                // Render inline math with KaTeX
+                formattedText = formattedText.replace(/\$(.*?)\$/g, (_, expr) => {
+                    try {
+                        return `<span class="math-inline">${katex.renderToString(expr, { throwOnError: false, displayMode: false })}</span>`;
+                    } catch (error) {
+                        console.warn('KaTeX inline render failed:', error);
+                        return `<code class="math-inline text-sm text-indigo-900">${expr.trim()}</code>`;
+                    }
+                });
+
+                // Convert remaining newlines to paragraph breaks
+                formattedText = formattedText
+                    .split(/\n{2,}/)
+                    .map(paragraph => `<p class="mb-3 text-gray-700 leading-relaxed">${paragraph.replace(/\n/g, '<br>')}</p>`)
+                    .join('');
+
+                return formattedText;
+            },
+
+            async solveProblem() {
+                this.hideError();
+                this.hideResult();
+                this.showLoading(true);
+
+                let userPrompt = '';
+                let imageBase64 = null;
+                let problemContent = [];
+
+                try {
+                    if (this.inputMode === 'text') {
+                        userPrompt = this.queryInput.value.trim();
+                        if (!userPrompt) {
+                            this.showError("Please enter a math problem to solve.");
+                            this.showLoading(false);
+                            return;
+                        }
+                        problemContent.push({ text: userPrompt });
+
+                    } else if (this.inputMode === 'image') {
+                        const file = this.imageFileInput.files[0];
+                        userPrompt = this.queryInput.value.trim() || "Analyze the image and provide the complete math solution.";
+                        if (!file) {
+                            this.showError("Please upload an image file.");
+                            this.showLoading(false);
+                            return;
+                        }
+
+                        // Convert file to Base64
+                        imageBase64 = await fileToBase64(file);
+
+                        // Construct multimodal content
+                        problemContent.push({ text: userPrompt });
+                        problemContent.push({
+                            inlineData: {
+                                mimeType: file.type,
+                                data: imageBase64
+                            }
+                        });
+                    }
+
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+                    const systemPrompt = "You are an expert math solver. For any given problem (either from text or image), you must provide the final answer and a clear, step-by-step explanation of how the problem was solved. Use LaTeX math formatting ($$ and $) for all formulas, variables, and final answers, making sure to enclose them properly.";
+
+                    const payload = {
+                        contents: [{ parts: problemContent }],
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                    };
+
+                    const response = await exponentialBackoffFetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                        const errorDetail = result.error?.message || 'Unknown API error.';
+                        throw new Error(`API Error: ${errorDetail}`);
+                    }
+
+                    const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (generatedText) {
+                        this.showResult(generatedText);
+                    } else {
+                        this.showError("The model did not return a valid solution. Please try a different query or image.");
+                    }
+
+                } catch (e) {
+                    console.error("Solver execution error:", e);
+                    this.showError(`Failed to get solution. Check the console for details. (${e.message})`);
+                } finally {
+                    this.showLoading(false);
+                }
+            }
+        };
+
+        // Initialize Firebase and the App logic
+        window.onload = () => {
+            app.initFirebase();
+
+            // Set up image file change listener for preview
+            app.imageFileInput.addEventListener('change', function (event) {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        app.previewImg.src = e.target.result;
+                        app.imagePreview.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    app.imagePreview.classList.add('hidden');
+                    app.previewImg.src = '#';
+                }
+            });
+
+            // Make the app globally accessible for button clicks
+            window.app = app;
+            app.setInputMode('text'); // Default to text input
+        };
+    </script>
+</body>
+
+</html>
